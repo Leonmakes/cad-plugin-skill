@@ -1,5 +1,7 @@
 # cad-plugin
 
+简体中文 | [English](README.en.md)
+
 **用中文说出你想要的 CAD 功能，让 AI 帮你写成能用的 AutoCAD 插件。**
 
 比如你对 AI 说：
