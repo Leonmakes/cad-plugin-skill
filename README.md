@@ -36,17 +36,31 @@
 
 **1. 准备一个 AI 助手**
 
-推荐能在你电脑上读写文件、运行命令的助手，例如 [Claude Code](https://code.claude.com/docs)。其他支持 `SKILL.md` 的助手也可以试。
+用你已有的就行，要能在你电脑上读写文件、运行命令。它用的是开放的 [Agent Skills](https://agentskills.io) 格式，不绑定某一家。
 
 **2. 放入 Skill**
 
-下载并解压 `cad-plugin.zip`，把里面的 `cad-plugin` 文件夹放到：
+下载并解压 `cad-plugin.zip`，把里面的 `cad-plugin` 文件夹放到助手对应的目录：
 
-```text
-%USERPROFILE%\.claude\skills\
-```
+| 厂商 | 助手 | 放到哪里 |
+|---|---|---|
+| OpenAI | [Codex](https://developers.openai.com/codex/skills) | `%USERPROFILE%\.agents\skills\` |
+| Google | [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md)、[Antigravity](https://antigravity.google/docs/skills) | 同上 |
+| xAI | [Grok Build](https://docs.grok.com/build/features/skills-plugins-marketplaces) | 同上 |
+| DeepSeek | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/HEAD/docs/subsystems/skills.md) | 同上 |
+| 阿里 · 通义千问 | [Qwen Code](https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/skills.md) | 同上 |
+| 月之暗面 · Kimi | [Kimi Code](https://moonshotai.github.io/kimi-code/en/customization/skills) | 同上 |
+| Mistral AI | [Mistral Vibe](https://docs.mistral.ai/vibe/code/cli/skills) | 同上 |
+| GitHub | [Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) | 同上 |
+| Cursor | [Cursor](https://cursor.com/docs/skills) | 同上 |
+| 开源 | [OpenCode](https://opencode.ai/docs/skills/) | 同上 |
+| Anthropic | [Claude Code](https://code.claude.com/docs/en/skills) | `%USERPROFILE%\.claude\skills\` |
+| 智谱 · GLM | [ZCode](https://zcode.z.ai/en/docs/skill) | `%USERPROFILE%\.zcode\skills\` |
+| 字节跳动 | [TRAE](https://docs.trae.ai/ide/skills) | `%USERPROFILE%\.trae\skills\` |
 
-把这行粘贴到文件资源管理器的地址栏就能打开；提示找不到时，先新建这个文件夹。放好后应该能看到 `skills\cad-plugin\SKILL.md`。这是 Claude Code 的位置，其他助手按各自说明放置。
+把路径粘贴到文件资源管理器的地址栏就能打开；提示找不到时，先新建这个文件夹。放好后应该能看到 `skills\cad-plugin\SKILL.md`。
+
+目录按各家官方文档整理（2026 年 12 月），没有逐个实测。助手没认出来时，以它的官方文档为准。
 
 **3. 新开一个对话，说需求**
 
@@ -107,8 +121,11 @@ AI 写的代码可能出错。先复制一份图，加载后跑一遍，确认�
 
 ## 常见问题
 
-**一定要用 Claude 吗？**
-不一定。`SKILL.md` 和参考资料都是普通的 Markdown 文件，其他 AI 助手也能读，效果取决于助手本身。
+**我用的助手不在表里，怎么办？**
+先看它的文档是否支持 Agent Skills 或 `SKILL.md`。不支持也能用：把 `cad-plugin` 文件夹放进你的项目，让 AI “先读 `cad-plugin/SKILL.md`，再按里面的流程做”。
+
+**用哪个模型好？**
+没有做过对比测试，不好推荐。Skill 只提供流程和资料，写得好不好还要看模型，所以每次都要在图纸副本上试。
 
 **网页版 AI 能用吗？**
 可以让它写 `.lsp`。编译 C# 插件要在装有 .NET SDK 的 Windows 电脑上进行，用能操作本机的助手更合适。
