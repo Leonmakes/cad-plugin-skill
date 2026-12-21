@@ -1,0 +1,91 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    一个工程按目标 AutoCAD 编出不同的 DLL。平常用 build.ps1，它会传入下面三个属性：
+      AcadDir    引用目录（AutoCAD 安装目录，或 SDK / NuGet 解出来的目录）
+      AcadMajor  R 主版本（19 = 2013/2014 … 26 = 2027）
+      AcadTfm    net472 / net8.0-windows / net10.0-windows（不填按 AcadMajor 推断）
+  -->
+  <PropertyGroup>
+    <AssemblyName>__NAME__</AssemblyName>
+    <RootNamespace>__NAME__</RootNamespace>
+    <Version>0.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <AcadDir Condition="'$(AcadDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2020</AcadDir>
+    <AcadMajor Condition="'$(AcadMajor)' == ''">23</AcadMajor>
+
+    <!-- 用 AcadTfm 传目标框架：NuGet 还原会忽略命令行上的 TargetFramework，直接传它会还原错框架 -->
+    <TargetFramework Condition="'$(AcadTfm)' != ''">$(AcadTfm)</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == '' And $(AcadMajor) &gt;= 26">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == '' And $(AcadMajor) &gt;= 25">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net472</TargetFramework>
+
+    <!-- 直接编译时也映射路径。build.ps1 还会给本地项目引用应用相同规则。 -->
+    <PathMap Condition="'$(PathMap)' == ''">$(MSBuildProjectDirectory)=/_/src</PathMap>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- 只有主项目写入暂存目录。子项目在各自目录编译，按正常引用规则复制运行依赖。 -->
+    <OutputPath Condition="'$(CadPluginOutput)' != ''">$(CadPluginOutput)</OutputPath>
+    <!-- 工具目录只供脚本分发。默认源码、资源、XAML 均不得包含工具和构建输出。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tools/**;**/obj/**;**/bin/**;dist/**;artifacts/**</DefaultItemExcludes>
+
+    <!-- 类库默认不把 NuGet 依赖拷到输出目录；插件必须带上，否则 NETLOAD 可能静默失败 -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <EnableDynamicLoading Condition="'$(TargetFramework)' != 'net472'">true</EnableDynamicLoading>
+
+    <!-- 需要 WPF / WinForms 界面时打开，并加上下面注释掉的 acmgd 引用 -->
+    <!-- <UseWPF>true</UseWPF> -->
+    <!-- <UseWindowsForms>true</UseWindowsForms> -->
+  </PropertyGroup>
+
+  <!-- 子工程拥有自己的源文件和资源。即使 ProjectReference 在后面声明，也不能再编入主工程。 -->
+  <ItemGroup>
+    <_CadChildProject Include="*/**/*.csproj" Exclude="tools/**;**/obj/**;**/bin/**;dist/**;artifacts/**" />
+    <_CadChildFile Include="@(_CadChildProject->'%(RelativeDir)**/*')" />
+    <Compile Remove="@(_CadChildFile)" />
+    <EmbeddedResource Remove="@(_CadChildFile)" />
+    <Page Remove="@(_CadChildFile)" />
+    <ApplicationDefinition Remove="@(_CadChildFile)" />
+    <Resource Remove="@(_CadChildFile)" />
+    <Content Remove="@(_CadChildFile)" />
+    <None Remove="@(_CadChildFile)" />
+  </ItemGroup>
+
+  <!--
+    AutoCAD 自己的程序集：只编译引用，绝不拷贝（Private=false）。
+    默认只引用核心的两个，命令也能在无界面的 accoreconsole 里跑。
+    用到 PaletteSet、Ribbon、对话框等界面 API 时再加 acmgd（它依赖完整界面，accoreconsole 里不可用）。
+  -->
+  <ItemGroup>
+    <AssemblyMetadata Include="CadPlugin.TargetFramework" Value="$(TargetFramework)" />
+    <Reference Include="accoremgd">
+      <HintPath>$(AcadDir)\accoremgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="acdbmgd">
+      <HintPath>$(AcadDir)\acdbmgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!--
+    <Reference Include="acmgd">
+      <HintPath>$(AcadDir)\acmgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    -->
+  </ItemGroup>
+
+  <!-- 没装 .NET Framework 开发包的机器也能编 net472 -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- AutoCAD 2025+ 的引用依赖 Windows 桌面运行时（WindowsBase、System.Drawing 等） -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+  </ItemGroup>
+
+</Project>
