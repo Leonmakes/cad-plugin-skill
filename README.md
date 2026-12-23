@@ -147,7 +147,7 @@ C# 插件加载后会一直留在 CAD 里。先关闭所有 CAD，重新安装�
 cad-plugin/
 ├─ SKILL.md        AI 的入口，决定走哪条路线
 ├─ references/     按需查阅的开发资料
-├─ scripts/        探测本机 CAD、生成插件工程
+├─ scripts/        探测本机 CAD、生成插件工程、控制台测试
 └─ templates/      AutoLISP 与 C# 模板
 tests/             发布、部署和启动脚本的回归测试
 ```

@@ -20,7 +20,7 @@ description: 为 Windows 版 AutoCAD 或基于 AutoCAD 的天正开发、修改�
 
 1. 读 [07 LISP 要点](references/07-lisp.md)。只确认目标引擎和中文编码，无需 .NET SDK。
 2. 运行 `.\scripts\New-CadPlugin.ps1 -Name QuickText -Prefix QT -Kind lisp -OutDir .`，用业务命令替换示例和加载提示。默认采用本机 Windows 代码页。为其他电脑交付时，旧引擎按目标代码页加 `-CodePage 936` 等参数，2021+ 且 LISPSYS 为 1 或 2 时用 `-LispEncoding utf8`。
-3. 改完再核对编码。交付单个 LSP，说明拖入绘图区后输入哪个命令。通常只在当前图纸生效，确需每张图都用时再介绍 APPLOAD 启动组。
+3. 改完再核对编码。知道 CAD 版本时交付单个 LSP。不知道时交付两份编码，各写明适用版本。说明拖入绘图区后输入哪个命令。通常只在当前图纸生效，确需每张图都用时再介绍 APPLOAD 启动组。
 
 ### C# 插件
 

@@ -49,6 +49,7 @@
 - `initget` 限制输入：`(initget 7)` = 不允许空回车、0、负数；允许空回车时用 6。
 - 坐标：`getpoint` 返回 UCS 坐标。平面对象（CIRCLE 等）的组码 10 是 OCS 坐标，要同时给组码 210（法线）：`(setq z (trans '(0 0 1) 1 0 T))`，圆心用 `(trans pt 1 z)`。
 - 反应器回调里不能用 `command`。
+- 统计图块时，动态块按原块名合并，`MINSERT` 按行数 × 列数计，只数最外层的块。外部参照、天正对象和未知代理不计入总数，在末尾分别报个数。
 - `entmake` 新建图层要带全子类标记：`(100 . "AcDbSymbolTableRecord") (100 . "AcDbLayerTableRecord")`。
 - 全局函数和变量名加前缀（如 `MYTOOL:xxx`），避免覆盖天正或其他插件的同名函数。
 - AutoLISP 的 `and` / `or` 只返回 `T` 或 `nil`，**不返回最后一个值**。要取值时写成 `(and x (setq p (f x)))`，再用 `p`。

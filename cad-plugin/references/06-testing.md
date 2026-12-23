@@ -23,84 +23,17 @@ C# 只编译指定目标。将最终 ZIP 解压到空目录，运行 `Verify.bat
 
 在临时目录准备专用副本 `case.dwg`。打开时位于模型选项卡，采用世界坐标系，标高为零，关闭对象捕捉，当前层可写，撤销已开启。模型空间只放一条直线，不放圆。模板 HELLO 统计模型空间，CIRCLE 写当前空间。布局测试需另备副本，按同一空间核对结果。
 
-保存下面的 `case.scr`。替换示例 DLL 路径和命令前缀。每个表达式占一行，末尾保留一个换行，不额外插入空行。脚本记录原直线、圆的实体名与几何，只有检查成立才打印独立标记行。
-
-```text
-(vl-load-com)
-(progn (princ (strcat "\nQC_HOST=" (vlax-machine-product-key) "|" (getvar "LOCALE") "\n")) (princ))
-_.NETLOAD "C:/Example/MyPlugin.dll"
-(progn (princ "\nQC_INFO_BEGIN\n") (princ))
-MYINFO
-(progn (princ "\nQC_INFO_END\n") (princ))
-(defun qc:sel (k) (ssget "_X" (list (cons 0 k) '(410 . "Model"))))
-(defun qc:line-ok () (and qc:old (equal qc:old (entget qc:line))))
-(if (and (= 1 (getvar "TILEMODE")) (setq qc:ls (qc:sel "LINE")) (= 1 (sslength qc:ls)) (setq qc:line (ssname qc:ls 0)) (setq qc:old (entget qc:line)) (not (qc:sel "CIRCLE"))) (princ "\nQC_BEFORE\n"))
-MYCIRCLE 0,0 5
-(setq qc:cs (qc:sel "CIRCLE"))
-(if (and qc:cs (= 1 (sslength qc:cs))) (setq qc:id (ssname qc:cs 0) qc:d (entget qc:id)))
-(defun qc:val (n) (cdr (assoc n qc:d)))
-(if (and (qc:line-ok) qc:d (equal (qc:val 10) '(0.0 0.0 0.0) 1e-8) (equal (qc:val 40) 5.0 1e-8) (equal (qc:val 210) '(0.0 0.0 1.0) 1e-8)) (princ "\nQC_CREATED\n"))
-_.U
-(if (and (qc:line-ok) qc:id (not (entget qc:id)) (not (qc:sel "CIRCLE"))) (princ "\nQC_UNDONE\n"))
-_.QUIT _Y
-```
+将 [`case.scr`](../scripts/case.scr) 复制到该目录，替换示例 DLL 路径和命令前缀。每个表达式占一行，末尾保留一个换行，不额外插入空行。脚本记录原直线、圆的实体名与几何，只有检查成立才打印独立标记行。
 
 ### 启动与判定
 
-将下方示例保存为带 BOM 的 UTF-8 PowerShell 脚本。先从测试计划和已核验的发布包取得预期值。
+先从测试计划和已核验的发布包取得预期值，再运行 [`Test-Console.ps1`](../scripts/Test-Console.ps1)。参数如下：
 
 - `ConsoleExe` 指向专用控制台，`CaseDir` 是本次临时目录。`ExpectedDll` 使用实际要测试的 DLL 完整路径，`ExpectedMvid` 取该档 `build-id.txt` 第一行的 GUID。
 - 确认目标版本支持[控制台启动开关](https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-Core-Console/files/AUTOCAD_CORE_CONSOLE.html)，按实际安装指定 `Product` 和 `Language`，例如 `ACAD` 和 `en-US`。
 - `ExpectedHost` 采用“[机器产品键](https://help.autodesk.com/cloudhelp/2020/ENU/AutoCAD-AutoLISP-Reference/files/GUID-2EB68815-FDF9-4235-918B-025FB9A42220.htm)路径|LOCALE”格式，例如 `'Software\Autodesk\AutoCAD\R23.1\ACAD-3001:409|en'`。使用事先核实的目标值。[LOCALE 的格式随版本变化](https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-Customization/files/GUID-31FD1A96-C002-434E-8684-63D50BE0CF94.htm)，可能和 `/l` 参数不同。
 
-```powershell
-param(
-    [Parameter(Mandatory)][string]$ConsoleExe,
-    [Parameter(Mandatory)][string]$CaseDir,
-    [Parameter(Mandatory)][string]$ExpectedDll,
-    [Parameter(Mandatory)][guid]$ExpectedMvid,
-    [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Product,
-    [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Language,
-    [Parameter(Mandatory)][ValidatePattern('^[^|\r\n]+\|[a-zA-Z-]+$')][string]$ExpectedHost
-)
-$ErrorActionPreference = 'Stop'
-$exe = (Get-Item -LiteralPath $ConsoleExe).FullName
-if ([IO.Path]::GetFileName($exe) -ne 'accoreconsole.exe') { throw '需要专用控制台' }
-$dir = (Get-Item -LiteralPath $CaseDir).FullName
-$dwg = (Get-Item -LiteralPath (Join-Path $dir 'case.dwg')).FullName
-$scr = (Get-Item -LiteralPath (Join-Path $dir 'case.scr')).FullName
-$dll = (Get-Item -LiteralPath $ExpectedDll).FullName
-$id = 'QC' + [guid]::NewGuid().ToString('N')
-$data = [IO.Directory]::CreateDirectory((Join-Path $dir $id)).FullName
-$log = Join-Path $dir "$id.out"
-$err = Join-Path $dir "$id.err"
-$cli = '/isolate {0} "{1}" /i "{2}" /s "{3}" /product {4} /l {5}' -f $id, $data, $dwg, $scr, $Product, $Language
-@($exe, $cli, $ExpectedHost, $dll, $ExpectedMvid) | Set-Content -LiteralPath "$log.plan" -Encoding UTF8
-$p = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList $cli -PassThru -NoNewWindow `
-     -RedirectStandardOutput $log -RedirectStandardError $err
-$null = $p.Handle
-if (-not $p.WaitForExit(120000)) {
-    if (-not $p.HasExited) { $p.Kill() }
-    if (-not $p.WaitForExit(10000)) { throw "超时且未确认退出，保留现场 $dir" }
-    throw "控制台超时，检查 $log 和 $err"
-}
-$p.WaitForExit()
-if ($p.ExitCode -ne 0) { throw "退出码 $($p.ExitCode)，检查 $log 和 $err" }
-$text = [IO.File]::ReadAllText($log, [Text.Encoding]::Unicode)
-# 只采集独立标记和 INFO 的两个字段，保留重复项并按顺序逐行比较。
-$actual = @($text -split '[\r\n]+' | ForEach-Object { $_.Trim() } |
-    Where-Object { $_ -match '^(QC_HOST=|QC_(INFO_BEGIN|INFO_END|BEFORE|CREATED|UNDONE)$|(文件|构建标识)\s*[:：])' })
-$expected = @("QC_HOST=$ExpectedHost", 'QC_INFO_BEGIN', "文件：$dll", "构建标识：$ExpectedMvid",
-              'QC_INFO_END', 'QC_BEFORE', 'QC_CREATED', 'QC_UNDONE')
-if ($actual.Count -ne $expected.Count) { throw "输出缺失或重复，检查 $log" }
-for ($i = 0; $i -lt $expected.Count; $i++) {
-    if (![string]::Equals($actual[$i], $expected[$i], [StringComparison]::OrdinalIgnoreCase)) {
-        throw "期望 $($expected[$i])，实际 $($actual[$i])，检查 $log"
-    }
-}
-```
-
-[终止进程后仍需等待退出](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.kill?view=netframework-4.8.1)。即使所有标记都出现，退出超时也判失败，单独注明是否卡在退出阶段。示例按 UTF-16 读取标准输出，换宿主时先确认编码。保留启动记录、输出和错误日志，核对运行时与异常。`ACADVER` 只能辅助识别版本。若控制台无法回读产品键或无法据此区分派生产品，该产品记为未验证，另在专用窗口会话确认。
+[终止进程后仍需等待退出](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.kill?view=netframework-4.8.1)。即使所有标记都出现，退出超时也判失败，单独注明是否卡在退出阶段。脚本按 UTF-16 读取标准输出，换宿主时先确认编码。保留启动记录、输出和错误日志，核对运行时与异常。`ACADVER` 只能辅助识别版本。若控制台无法回读产品键或无法据此区分派生产品，该产品记为未验证，另在专用窗口会话确认。
 
 ### 控制台的边界
 

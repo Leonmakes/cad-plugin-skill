@@ -151,7 +151,7 @@ Open an [issue](https://github.com/Leonmakes/cad-plugin-skill/issues) with your 
 cad-plugin/
 ├─ SKILL.md        Entry point for the AI; decides which route to take
 ├─ references/     Development notes, read as needed
-├─ scripts/        Detect installed CAD versions, generate plugin projects
+├─ scripts/        Detect installed CAD versions, generate plugin projects, run console tests
 └─ templates/      AutoLISP and C# templates
 tests/             Regression tests for release, deployment and launch scripts
 ```

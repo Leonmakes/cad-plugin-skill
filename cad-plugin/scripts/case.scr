@@ -1,0 +1,17 @@
+(vl-load-com)
+(progn (princ (strcat "\nQC_HOST=" (vlax-machine-product-key) "|" (getvar "LOCALE") "\n")) (princ))
+_.NETLOAD "C:/Example/MyPlugin.dll"
+(progn (princ "\nQC_INFO_BEGIN\n") (princ))
+MYINFO
+(progn (princ "\nQC_INFO_END\n") (princ))
+(defun qc:sel (k) (ssget "_X" (list (cons 0 k) '(410 . "Model"))))
+(defun qc:line-ok () (and qc:old (equal qc:old (entget qc:line))))
+(if (and (= 1 (getvar "TILEMODE")) (setq qc:ls (qc:sel "LINE")) (= 1 (sslength qc:ls)) (setq qc:line (ssname qc:ls 0)) (setq qc:old (entget qc:line)) (not (qc:sel "CIRCLE"))) (princ "\nQC_BEFORE\n"))
+MYCIRCLE 0,0 5
+(setq qc:cs (qc:sel "CIRCLE"))
+(if (and qc:cs (= 1 (sslength qc:cs))) (setq qc:id (ssname qc:cs 0) qc:d (entget qc:id)))
+(defun qc:val (n) (cdr (assoc n qc:d)))
+(if (and (qc:line-ok) qc:d (equal (qc:val 10) '(0.0 0.0 0.0) 1e-8) (equal (qc:val 40) 5.0 1e-8) (equal (qc:val 210) '(0.0 0.0 1.0) 1e-8)) (princ "\nQC_CREATED\n"))
+_.U
+(if (and (qc:line-ok) qc:id (not (entget qc:id)) (not (qc:sel "CIRCLE"))) (princ "\nQC_UNDONE\n"))
+_.QUIT _Y
